@@ -1,0 +1,25 @@
+{
+  "name": "运营商A-离线导出(演示)",
+  "signaling": {
+    "type": "csv",
+    "path": "samples/operator_export.csv.gz",
+    "delimiter": ",",
+    "encoding": "utf-8",
+    "time_format": "%Y-%m-%d %H:%M:%S",
+    "fields": {
+      "device": "MSISDN",
+      "time": "START_TIME",
+      "station": "LAC_CI",
+      "event": "EVENT_TYPE"
+    }
+  },
+  "cases": {
+    "type": "file",
+    "path": "samples/cases_operator.json",
+    "time_format": "%Y-%m-%d %H:%M:%S"
+  },
+  "hash_identity": true,
+  "keep_registry": true,
+  "station_table": "samples/station_table.csv",
+  "base_date": "2026-10-16"
+}

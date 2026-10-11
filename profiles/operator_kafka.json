@@ -1,0 +1,28 @@
+{
+  "name": "运营商A-信令实时流(Kafka, 模板, 参数需替换)",
+  "signaling": {
+    "type": "kafka",
+    "bootstrap_servers": "10.x.x.x:9092",
+    "topic": "sig_location_event",
+    "group_id": "epi-tracing",
+    "time_format": "epoch_ms",
+    "idle_stop_sec": 15,
+    "security_protocol": "SASL_PLAINTEXT",
+    "sasl_user": "epi_reader",
+    "sasl_pass": "<由密钥管理系统注入>",
+    "fields": {
+      "device": "msisdn",
+      "time": "ts",
+      "station": "lac_ci",
+      "event": "evt"
+    }
+  },
+  "cases": {
+    "type": "file",
+    "path": "samples/cases_operator.json"
+  },
+  "hash_identity": true,
+  "keep_registry": true,
+  "station_table": "samples/station_table.csv",
+  "base_date": "2026-10-16"
+}

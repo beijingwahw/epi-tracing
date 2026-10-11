@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+
+# 运行时生成（可由 main.py demo / scripts/make_samples.py 再生）
+data/
+output*/
+audit/
+
+# 密钥与反查表：绝不入库（盐值生产环境应托管 KMS，反查表仅存运营商隔离网段）
+secrets/
+
+# 可再生的大体积二进制样例（python scripts/make_samples.py 重新生成）
+samples/demo.sqlite

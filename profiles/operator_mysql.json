@@ -1,0 +1,32 @@
+{
+  "name": "运营商A-生产数仓(MySQL, 模板, 参数需替换)",
+  "signaling": {
+    "type": "db",
+    "driver": "pymysql",
+    "host": "10.x.x.x",
+    "port": 3306,
+    "database": "sig_dw",
+    "user": "epi_reader",
+    "password": "<由密钥管理系统注入>",
+    "sql": "SELECT msisdn_hash, start_time, lac_ci FROM signaling_xdr WHERE start_time >= '{t_from}' AND start_time <= '{t_to}'",
+    "time_format": "%Y-%m-%d %H:%M:%S",
+    "fields": {
+      "device": "msisdn_hash",
+      "time": "start_time",
+      "station": "lac_ci"
+    }
+  },
+  "cases": {
+    "type": "api",
+    "url": "https://cdc-intranet.example/api/cases",
+    "headers": {
+      "Authorization": "Bearer <token>"
+    },
+    "time_format": "%Y-%m-%d %H:%M:%S",
+    "cache_path": "data/api_cases_cache.json"
+  },
+  "hash_identity": false,
+  "keep_registry": false,
+  "station_table": "samples/station_table.csv",
+  "base_date": "2026-10-16"
+}

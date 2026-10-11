@@ -1,0 +1,24 @@
+{
+  "name": "运营商A-数仓库表(演示)",
+  "signaling": {
+    "type": "db",
+    "driver": "sqlite",
+    "database": "samples/demo.sqlite",
+    "sql": "SELECT MSISDN, START_TIME, LAC_CI, EVENT_TYPE FROM SIGNALING ORDER BY START_TIME",
+    "time_format": "%Y-%m-%d %H:%M:%S",
+    "fields": {
+      "device": "MSISDN",
+      "time": "START_TIME",
+      "station": "LAC_CI",
+      "event": "EVENT_TYPE"
+    }
+  },
+  "cases": {
+    "type": "file",
+    "path": "samples/cases_operator.json"
+  },
+  "hash_identity": true,
+  "keep_registry": true,
+  "station_table": "samples/station_table.csv",
+  "base_date": "2026-10-16"
+}
