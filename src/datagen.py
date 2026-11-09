@@ -176,8 +176,8 @@ def build_population(n, rnd):
     p0["hotspot_off"] = (rnd.uniform(-60, 60), rnd.uniform(-60, 60))
     p0["wk_start"] = 10 * 60 + 30
     p0["wk_dur"] = 330                                     # 10:30 ~ 16:00 连续两天在商场
-    # 商场同逛人群：25 人周末常驻热点 A
-    for i in range(70, 95):
+    # 商场同逛人群：25 人周末常驻热点 A（小规模设备数时自动跳过）
+    for i in range(70, min(95, n)):
         persons[i]["hotspot"] = "A"
         persons[i]["weekend_go"] = True
         rr = math.sqrt(rnd.random()) * HOTSPOTS["A"][1]
@@ -201,7 +201,7 @@ def build_population(n, rnd):
     # 前 10 人出发时间与病例相差 ±8 分钟（同行），后 5 人错峰 25~40 分钟
     # （同路线但不同时，检验共行检测的分辨力）。
     p2 = persons[2]
-    for k, i in enumerate(range(95, 110)):
+    for k, i in enumerate(range(95, min(110, n))):
         p = persons[i]
         th = rnd.uniform(0, 2 * math.pi)
         lat_home = rnd.uniform(220.0, 420.0)
