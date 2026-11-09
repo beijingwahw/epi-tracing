@@ -37,12 +37,11 @@ def _query_copresence(trajs_m, index, params, focus_devs, features, case_set,
     pair_samples = defaultdict(list)
     for dev in focus_devs:
         pts = trajs_m.get(dev, ())
-        f = features.get(dev)
-        if f is None:
+        if not pts or dev not in features:
             continue
-        # 只检索接触窗口附近的轨迹（±60 分钟），限制点数
-        window = [(t, x, y) for t, x, y in pts
-                  if f.first_t - 60 <= t <= f.last_t + 60]
+        # 检索重点设备全轨迹（二代接触可能发生在其与病例接触的时段之外，
+        # 例如密接者晚间回家后的邻里共处），抽样限制点数保持秒级完成
+        window = pts
         if len(window) > max_points:
             step = len(window) / max_points
             window = [window[int(i * step)] for i in range(max_points)]

@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: 测试 (${{ matrix.os }} / py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: 单元测试（零依赖，纯标准库）
+        run: python -m unittest discover -s tests -v
+
+  smoke:
+    name: 端到端冒烟（demo 全产物）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 运行迷你全流程
+        run: python main.py demo --devices 300 --days 2 --seed 7
+      - name: 校验产物
+        run: |
+          for f in screening_result.csv contact_events.csv report.md \
+                   tracing_map.svg network_edges.csv calibration.json dashboard.html; do
+            test -s "output/$f" || { echo "missing output/$f"; exit 1; }
+          done
+          python main.py calibrate --datadir data --outdir output | tail -5

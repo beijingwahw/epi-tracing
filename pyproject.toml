@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "epi-tracing"
+version = "2.0.0"
+description = "基于手机信令定位的染疫人员接触人群排查系统（教学演示）：时空交集排查、风险评分、接触网络、阈值校准、交互式指挥舱"
+readme = "README.md"
+requires-python = ">=3.10"
+keywords = ["epidemiology", "contact-tracing", "spatiotemporal", "signaling", "public-health"]
+classifiers = [
+    "Intended Audience :: Education",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+
+# 核心零第三方依赖（纯标准库）；以下均为可选增强
+[project.optional-dependencies]
+plot = ["matplotlib"]                 # 增强版 PNG 地图（SVG 版零依赖必有）
+mysql = ["pymysql"]                   # MySQL 数仓接入
+pgsql = ["psycopg2-binary"]           # PostgreSQL 数仓接入
+kafka = ["confluent-kafka"]           # Kafka 实时流接入
+dev = ["pytest"]                      # 测试（unittest 原生即可运行）
+
+[project.scripts]
+epi-tracing = "main:main"
+
+[tool.setuptools]
+py-modules = ["main"]
+packages = ["src", "src.adapters"]
