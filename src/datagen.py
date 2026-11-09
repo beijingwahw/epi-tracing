@@ -192,7 +192,34 @@ def build_population(n, rnd):
     p1["dep_w"] = int(cluster_base[0][1] + rnd.gauss(0, 8))
     dist = math.hypot(p1["work"][0] - p1["home"][0], p1["work"][1] - p1["home"][1])
     p1["commute_min"] = max(15, int(20 + dist / 200 + rnd.uniform(0, 10)))
-    # 病例C = persons[2]：普通通勤者，自然产生时空伴随
+    # 病例C = persons[2]：普通通勤者（自然时空伴随 + 共行传播链，见下）
+
+    # ---- 共行传播链（v2）：persons[95:110] 与病例C 同走廊通勤 ----
+    # 15 人沿病例C 的家-公司通勤走廊安家/上班：夜间与病例保持 220~420m
+    # （居家不算共行暴露），白天工作地偏移 60~120m（真实接近），
+    # 通勤途中与病例同向同行数十分钟——真实的高危共行场景。
+    # 前 10 人出发时间与病例相差 ±8 分钟（同行），后 5 人错峰 25~40 分钟
+    # （同路线但不同时，检验共行检测的分辨力）。
+    p2 = persons[2]
+    for k, i in enumerate(range(95, 110)):
+        p = persons[i]
+        th = rnd.uniform(0, 2 * math.pi)
+        lat_home = rnd.uniform(220.0, 420.0)
+        p["home"] = (p2["home"][0] + lat_home * math.cos(th),
+                     p2["home"][1] + lat_home * math.sin(th))
+        th2 = rnd.uniform(0, 2 * math.pi)
+        lat_work = rnd.uniform(60.0, 120.0)
+        p["work"] = (p2["work"][0] + lat_work * math.cos(th2),
+                     p2["work"][1] + lat_work * math.sin(th2))
+        stagger = 0.0 if k < 10 else rnd.uniform(25, 40) * rnd.choice((-1, 1))
+        p["dep_h"] = int(p2["dep_h"] + rnd.uniform(-8, 8) + stagger)
+        p["dep_w"] = int(p2["dep_w"] + rnd.uniform(-10, 10))
+        d = math.hypot(p["work"][0] - p["home"][0], p["work"][1] - p["home"][1])
+        p["commute_min"] = max(15, int(20 + d / 200 + rnd.uniform(0, 5)))
+        p["hotspot"] = None
+        p["hotspot_off"] = (0.0, 0.0)
+        p["evening"] = False
+        p["weekend_go"] = False
     return persons, persons[:3]
 
 
@@ -228,28 +255,33 @@ def generate(outdir, devices=2000, days=3, seed=42):
                     n_rows += 1
 
     # ---- 真值标签：基于真实轨迹（无定位噪声）计算与病例的最小距离 ----
+    # v2 提速：平方距离比较替代 hypot（仅最终开一次方），病例位置按
+    # (天, 分钟) 预取；口径与 v1 完全一致（≤100m 且 ≥2 个采样点）。
     case_true = {c["idx"]: {(d, m): true_position(c, m, d)
                             for d in range(days) for m in range(0, 1440, REPORT_PERIOD_MIN)}
                  for c in cases}
+    case_ids = {id(c) for c in cases}
+    slots = [(d, m) for d in range(days) for m in range(0, 1440, REPORT_PERIOD_MIN)]
     truth_path = os.path.join(outdir, "truth.csv")
     n_true_close = 0
     with open(truth_path, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(["device_hash", "min_true_dist_m", "close_samples", "true_close"])
         for p in persons:
-            if p in cases:
+            if id(p) in case_ids:
                 continue
-            min_d, close_cnt = float("inf"), 0
-            for d in range(days):
-                for m in range(0, 1440, REPORT_PERIOD_MIN):
-                    tx, ty = true_position(p, m, d)
-                    for c in cases:
-                        cx, cy = case_true[c["idx"]][(d, m)]
-                        dist = math.hypot(tx - cx, ty - cy)
-                        if dist < min_d:
-                            min_d = dist
-                        if dist <= 100.0:                  # 真实距离 100m 内视为真实共处
-                            close_cnt += 1
+            min_sq, close_cnt = float("inf"), 0
+            for d, m in slots:
+                tx, ty = true_position(p, m, d)
+                for c in cases:
+                    cx, cy = case_true[c["idx"]][(d, m)]
+                    dx, dy = tx - cx, ty - cy
+                    sq = dx * dx + dy * dy
+                    if sq < min_sq:
+                        min_sq = sq
+                    if sq <= 10000.0:                     # 真实距离 100m 内视为真实共处
+                        close_cnt += 1
+            min_d = math.sqrt(min_sq)
             flag = 1 if (min_d <= 100.0 and close_cnt >= 2) else 0
             n_true_close += flag
             w.writerow([p["hash"], f"{min_d:.0f}", close_cnt, flag])
@@ -264,7 +296,7 @@ def generate(outdir, devices=2000, days=3, seed=42):
         "cases": [
             {"alias": "病例A", "device_hash": cases[0]["hash"], "scene": "周末商场聚集"},
             {"alias": "病例B", "device_hash": cases[1]["hash"], "scene": "办公楼同事聚集"},
-            {"alias": "病例C", "device_hash": cases[2]["hash"], "scene": "普通通勤者"},
+            {"alias": "病例C", "device_hash": cases[2]["hash"], "scene": "通勤共行链(同路线通勤者)"},
         ],
     }
     cases_path = os.path.join(outdir, "cases.json")
@@ -285,4 +317,9 @@ def generate(outdir, devices=2000, days=3, seed=42):
         "infect_from_dt": infect_from, "infect_to_dt": infect_to,
         "case_persons": cases,
     }
+    # 生成元数据落地，供 demo --reuse 复用时恢复规模信息
+    with open(os.path.join(outdir, "gen_meta.json"), "w", encoding="utf-8") as f:
+        json.dump({k: v for k, v in meta.items()
+                   if not k.endswith("_dt") and k != "case_persons"},
+                  f, ensure_ascii=False, indent=1, default=str)
     return meta

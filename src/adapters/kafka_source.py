@@ -42,6 +42,7 @@ class KafkaSignalingSource(SignalingSource):
                      ("device", "time", "lon", "lat", "station", "event")}
         self._tf = time_format
         self._idle_stop = idle_stop_sec
+        self._idle_reset = idle_stop_sec         # 收到消息后恢复的空转阈值
         self._max = max_records
 
     def iter_records(self) -> Iterator[SignalingRecord]:
@@ -54,7 +55,7 @@ class KafkaSignalingSource(SignalingSource):
                 if self._idle_stop <= 0:
                     return
                 continue
-            self._idle_stop = 10
+            self._idle_stop = self._idle_reset
             if msg.error():
                 continue
             try:
