@@ -10,6 +10,16 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# run_pipeline 会向 stdout 打印中文；Windows 传统代码页(cp1252 等)管道下
+# 会抛 UnicodeEncodeError（与 main._utf8_stdout 同一处理），测试直接调库
+# 时在此兜底（CI 的 windows-latest 运行器即该场景）。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        if _stream and _stream.encoding and _stream.encoding.lower() not in ("utf-8", "utf8"):
+            _stream.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 from main import run_pipeline
 from src import calibrate, datagen, network, report, scoring, tracing
 
